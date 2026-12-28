@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ブレインダンプ</title>
+<meta name="claude:search" content="ブレインダンプ用のノートページ。時間を計って頭の中の事を書き出し、すぐやる・予定に入れる・捨てるに仕分けできる。シンプルなカード表示の書き出しメモ。">
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#22252a;--sub:#6d7078;--acc:#2f6f62;--line:#ddd8cc}
+@media(prefers-color-scheme:dark){:root{--bg:#15171a;--card:#1f2227;--ink:#eceae4;--sub:#9a9ea6;--acc:#5fb8a5;--line:#353940}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}p{color:var(--sub);margin:0 0 16px;font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+button,select,input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:10px 12px}
+button{cursor:pointer}.main{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+#time{font-size:28px;font-variant-numeric:tabular-nums;margin-right:auto}
+form{display:flex;gap:8px;margin-bottom:8px}#text{flex:1;min-width:0}
+ul{list-style:none;padding:0;margin:0}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
+.head{font-size:20px;font-weight:700;line-height:1.45;display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}li .head span{flex:1;min-width:0;overflow-wrap:anywhere}
+li .grip{color:var(--sub);cursor:grab;touch-action:none;user-select:none;padding:0 6px;font-weight:bold}
+li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+li.drag{position:relative;z-index:10;pointer-events:none;border:2px solid var(--acc);box-shadow:0 22px 38px #0007,0 6px 12px #0005}
+#preview img{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default}body.dragging{cursor:grabbing}
+li button{font-size:11px;padding:3px 7px;margin-right:4px;border-radius:7px}li button:disabled{opacity:.3}li button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+h2{font-size:15px;margin:24px 0 0;color:var(--acc)}
+
+/* modern */
+:root{--bg:#f4f5fb;--card:#ffffffcc;--ink:#171a2b;--sub:#6b7089;--acc:#5b5bf0;--acc2:#a855f7;--line:#1b1f4a14;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0f1a;--card:#1a1d2ecc;--ink:#eef0fb;--sub:#969bb8;--acc:#7c7cff;--acc2:#c06bff;--line:#ffffff17}}
+body{min-height:100vh;font-family:Inter,system-ui,sans-serif;background:radial-gradient(600px 420px at 0% 0%,#6366f130,transparent),radial-gradient(520px 420px at 100% 15%,#c026d326,transparent),var(--bg);background-attachment:fixed}
+main{padding-top:28px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
+h1 small{display:block;font-size:12px;letter-spacing:.1em;color:var(--sub);-webkit-text-fill-color:var(--sub)}
+button,select,input{border-radius:14px;box-shadow:0 1px 3px #1b1f4a0d}
+button{font-weight:600;transition:transform .12s}button:active{transform:scale(.96)}
+.main{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:var(--on);box-shadow:0 6px 16px #6d5cf04d}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.timer{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:12px 14px;box-shadow:0 8px 24px #1b1f4a12}
+#time{font-size:40px;font-weight:200;letter-spacing:.02em}
+#text{padding:14px 16px}
+h2{color:var(--ink);letter-spacing:.04em}
+li{border-radius:20px;padding:14px;box-shadow:0 8px 24px #1b1f4a12;backdrop-filter:blur(8px)}
+li button{border-radius:999px;background:transparent;box-shadow:none;color:var(--sub);padding:3px 9px}
+li button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--on);border-color:transparent}
+li.drag{background:Canvas;background:var(--bg);box-shadow:0 24px 44px #1b1f4a66,0 6px 14px #6d5cf066;border:2px solid var(--acc)}
+</style></head><body><main>
+<h1>ブレインダンプ<small>BRAIN DUMP</small></h1><p>頭の中を全部出す。順番も字も気にしない。書いたら下で仕分け。</p>
+<div class="row timer"><div id="time">05:00</div>
+<select id="min" aria-label="時間"><option value="5">5分</option><option value="10">10分</option><option value="15">15分</option></select>
+<button id="start" class="main">スタート</button></div>
+<form id="form"><input id="text" placeholder="思いついたことを入れてEnter" autocomplete="off" aria-label="内容"><button class="main">追加</button></form>
+<div id="lists"></div>
+<div class="row" style="margin-top:24px"><button id="copy">全部コピー</button><button id="clear">全部消す</button></div>
+<div class="row"><button id="png" class="main">画像(PNG)保存</button><button id="pdf" class="main">PDF保存</button><button id="save">JSON保存</button><button id="load">JSON読込</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<div id="preview"></div>
+<p id="msg" role="status">自動保存はしません。残したい時はJSON保存してください。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const CATS=[['','未仕分け'],['now','すぐやる'],['plan','予定に入れる'],['drop','捨てる']];
+let items=[],timer=null;
+try{localStorage.removeItem('braindump')}catch(e){}
+function render(){
+ $('lists').textContent='';
+ for(const[c,name]of CATS){
+  const group=items.filter(i=>i.c===c);if(!group.length)continue;
+  const h=document.createElement('h2');h.textContent=name+'('+group.length+')';
+  const ul=document.createElement('ul');
+  for(const[n0,it]of group.entries()){
+   const li=document.createElement('li'),s=document.createElement('span'),head=document.createElement('div'),grip=document.createElement('b');s.textContent=it.t;
+   head.className='head';grip.className='grip';grip.textContent='・';grip.title='ドラッグで移動';head.append(grip,s);li.append(head);li.item=it;
+   li.onpointerdown=press;li.oncontextmenu=e=>e.preventDefault();
+   for(const[k,n]of CATS.slice(1)){
+    const b=document.createElement('button');b.textContent=n;if(it.c===k)b.className='on';
+    b.onclick=()=>{it.c=it.c===k?'':k;render()};li.append(b);
+   }
+   for(const[mark,label,step]of[['▲','上へ',-1],['▼','下へ',1]]){
+    const m=document.createElement('button'),other=group[n0+step];m.textContent=mark;m.setAttribute('aria-label',label);m.disabled=!other;
+    m.onclick=()=>{const a=items.indexOf(it),b=items.indexOf(other);[items[a],items[b]]=[items[b],items[a]];render()};li.append(m);
+   }
+   const d=document.createElement('button');d.textContent='×';d.setAttribute('aria-label','削除');
+   d.onclick=()=>{items=items.filter(x=>x!==it);render()};li.append(d);ul.append(li);
+  }
+  $('lists').append(h,ul);
+ }
+}
+$('form').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(t){items.push({t,c:''});render()}$('text').value='';$('text').focus()};
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function stop(){clearInterval(timer);timer=null;$('start').textContent='スタート'}
+$('min').onchange=()=>{stop();$('time').textContent=fmt($('min').value*60)};
+$('start').onclick=()=>{
+ if(timer){stop();$('time').textContent=fmt($('min').value*60);return}
+ const end=Date.now()+$('min').value*60000;$('start').textContent='やめる';$('text').focus();
+ const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('time').textContent=fmt(s);if(!s){stop();$('time').textContent='終了！'}};
+ tick();timer=setInterval(tick,500);
+};
+$('copy').onclick=async()=>{
+ const out=CATS.map(([c,n])=>{const g=items.filter(i=>i.c===c);return g.length?'■'+n+'\n'+g.map(i=>'・'+i.t).join('\n'):''}).filter(Boolean).join('\n\n');
+ try{await navigator.clipboard.writeText(out);$('copy').textContent='コピーしました'}catch(e){$('copy').textContent='コピーできません'}
+ setTimeout(()=>$('copy').textContent='全部コピー',1500);
+};
+let armed=false;
+$('clear').onclick=()=>{
+ if(!armed){armed=true;$('clear').textContent='もう一度押すと消えます';setTimeout(()=>{armed=false;$('clear').textContent='全部消す'},3000);return}
+ armed=false;items=[];render();$('clear').textContent='全部消す';
+};
+render();
+const say=t=>$('msg').textContent=t;
+let drag=null,wait=null;
+let grab=0,py=0;
+function float(){
+ drag.style.transform='none';const top=drag.getBoundingClientRect().top;
+ drag.style.transform='translateY('+(py-grab-top-8)+'px) scale(1.04) rotate(-1deg)';
+}
+function begin(li,y){py=y;grab=y-li.getBoundingClientRect().top;drag=li;li.classList.add('drag');document.body.classList.add('dragging');navigator.vibrate?.(20);float()}
+function press(e){
+ if(drag||e.button>0||e.target.closest('button'))return;
+ const li=e.currentTarget;
+ if(e.pointerType!=='touch'){if(e.target.classList.contains('grip')){e.preventDefault();begin(li,e.clientY)}return}
+ clearTimeout(wait?.t);wait={x:e.clientX,y:e.clientY,t:setTimeout(()=>{const y=wait.y;wait=null;begin(li,y)},400)};
+}
+function cancelWait(){if(wait){clearTimeout(wait.t);wait=null}}
+addEventListener('pointermove',e=>{
+ if(wait&&Math.hypot(e.clientX-wait.x,e.clientY-wait.y)>8)cancelWait();
+ if(!drag)return;
+ py=e.clientY;float();
+ if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
+ const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('li');
+ if(!over||over===drag||over.parentNode!==drag.parentNode)return;
+ const all=[...drag.parentNode.children];
+ const r=over.getBoundingClientRect(),f=drag.getBoundingClientRect(),mid=r.top+r.height/2;
+ if(all.indexOf(over)<all.indexOf(drag)){if(f.top<mid)drag.after(over)}else if(f.bottom>mid)drag.before(over);
+ float();
+});
+function drop(){
+ cancelWait();if(!drag)return;
+ const order=[...drag.parentNode.children].map(li=>li.item),slots=order.map(i=>items.indexOf(i)).sort((a,b)=>a-b);
+ slots.forEach((s,n)=>items[s]=order[n]);
+ drag=null;document.body.classList.remove('dragging');render();
+}
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+function layout(){
+ const W=720,pad=40,g=document.createElement('canvas').getContext('2d');g.font='22px system-ui,sans-serif';
+ const rows=[{t:'ブレインダンプ　'+new Date().toLocaleDateString('ja-JP'),px:30,color:'#22252a',h:50}];
+ for(const[k,name]of CATS){
+  const group=items.filter(i=>i.c===k);if(!group.length)continue;
+  rows.push({t:'■ '+name,px:24,color:'#2f6f62',h:56});
+  for(const it of group){
+   let line='',mark='・';
+   for(const ch of it.t){
+    if(line&&g.measureText(line+ch).width>W-pad*2-26){rows.push({t:line,mark,px:22,color:'#22252a',h:34});line='';mark=''}
+    line+=ch;
+   }
+   rows.push({t:line,mark,px:22,color:'#22252a',h:34});
+  }
+ }
+ return rows;
+}
+function draw(rows,H,scale){
+ const W=720,pad=40,c=document.createElement('canvas'),g=c.getContext('2d');
+ c.width=W*scale;c.height=H*scale;g.scale(scale,scale);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='bottom';
+ let y=pad;
+ for(const r of rows){y+=r.h;g.font=r.px+'px system-ui,sans-serif';g.fillStyle=r.color;
+  if(r.mark===undefined)g.fillText(r.t,pad,y-6);else{g.fillText(r.mark,pad,y-6);g.fillText(r.t,pad+26,y-6)}}
+ return c;
+}
+async function output(data,filename){
+ if(downloads)await downloads.save({filename,data});
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click()}
+}
+$('png').onclick=async()=>{
+ if(!items.length){say('まだ何も書かれていません。');return}
+ const rows=layout(),H=rows.reduce((a,r)=>a+r.h,80),c=draw(rows,H,Math.min(2,16000/H,Math.sqrt(16e6/(720*H))));
+ const img=new Image();img.src=c.toDataURL('image/png');img.alt='書き出した内容の画像';$('preview').replaceChildren(img);
+ say('画像を表示しました。保存されない時は画像を長押しして保存してください。');
+ try{await output(await new Promise(r=>c.toBlob(r,'image/png')),'braindump-'+Date.now()+'.png')}catch(e){}
+};
+function makePdf(jpegs,w,h){
+ const parts=[],offs=[];let len=0;
+ const put=s=>{const b=typeof s==='string'?new TextEncoder().encode(s):s;parts.push(b);len+=b.length};
+ const obj=(n,dict,stream)=>{offs[n]=len;put(n+' 0 obj\n'+dict+'\n');if(stream){put('stream\n');put(stream);put('\nendstream\n')}put('endobj\n')};
+ put('%PDF-1.4\n');
+ obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+ obj(2,'<</Type/Pages/Count '+jpegs.length+'/Kids['+jpegs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']>>');
+ jpegs.forEach((jpg,i)=>{
+  const n=3+i*3,cmd='q 595 0 0 842 0 0 cm /I Do Q';
+  obj(n,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(n+2)+' 0 R>>>>/Contents '+(n+1)+' 0 R>>');
+  obj(n+1,'<</Length '+cmd.length+'>>',cmd);
+  obj(n+2,'<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>',jpg);
+ });
+ const xref=len,count=3+jpegs.length*3;
+ put('xref\n0 '+count+'\n0000000000 65535 f \n');
+ for(let n=1;n<count;n++)put(String(offs[n]).padStart(10,'0')+' 00000 n \n');
+ put('trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
+$('pdf').onclick=async()=>{
+ if(!items.length){say('まだ何も書かれていません。');return}
+ const H=1019,pages=[[]];let used=80;
+ for(const r of layout()){if(used+r.h>H){pages.push([]);used=80}pages.at(-1).push(r);used+=r.h}
+ const jpegs=pages.map(p=>Uint8Array.from(atob(draw(p,H,2).toDataURL('image/jpeg',.92).split(',')[1]),c=>c.charCodeAt(0)));
+ try{await output(makePdf(jpegs,1440,H*2),'braindump-'+Date.now()+'.pdf');say('PDFの保存操作をしました。ファイルを確認してください。')}
+ catch(e){console.error(e);say('PDFを保存できませんでした。')}
+};
+let downloads=null;
+(async()=>{try{downloads=await window.claude?.use?.('downloads')}catch(e){}})();
+$('save').onclick=async()=>{
+ const d=new Date(),n=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('');
+ try{
+  await output(new Blob([JSON.stringify({app:'braindump',items},null,2)],{type:'application/json'}),'braindump-'+n+'.json');
+  say('保存の操作をしました。ファイルを確認してください。');
+ }catch(e){say('保存できませんでした。')}
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());if(d.app!=='braindump'||!Array.isArray(d.items))throw 0;
+  items=d.items.filter(i=>i&&typeof i.t==='string').map(i=>({t:i.t,c:CATS.some(([k])=>k===i.c)?i.c:''}));
+  render();say(items.length+'件を読み込みました。');
+ }catch(e){say('このファイルは読み込めません。')}
+ $('file').value='';
+};
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({d:$('text').value}));
+const boot=d=>{if(d?.d)$('text').value=d.d};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+</script></body></html>
