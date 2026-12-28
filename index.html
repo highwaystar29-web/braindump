@@ -41,12 +41,14 @@ li{border-radius:20px;padding:14px;box-shadow:0 8px 24px #1b1f4a12;backdrop-filt
 li button{border-radius:999px;background:transparent;box-shadow:none;color:var(--sub);padding:3px 9px}
 li button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--on);border-color:transparent}
 li.drag{background:Canvas;background:var(--bg);box-shadow:0 24px 44px #1b1f4a66,0 6px 14px #6d5cf066;border:2px solid var(--acc)}
+.hint{margin:12px 0 0;font-size:13px;font-weight:600}
 </style></head><body><main>
 <h1>ブレインダンプ<small>BRAIN DUMP</small></h1><p>頭の中を全部出す。順番も字も気にしない。書いたら下で仕分け。</p>
 <div class="row timer"><div id="time">05:00</div>
 <select id="min" aria-label="時間"><option value="5">5分</option><option value="10">10分</option><option value="15">15分</option></select>
 <button id="start" class="main">スタート</button></div>
 <form id="form"><input id="text" placeholder="思いついたことを入れてEnter" autocomplete="off" aria-label="内容"><button class="main">追加</button></form>
+<p class="hint">↕ 並べ替え：スマホは項目を長押し、PCは左の「・」を掴んでドラッグ</p>
 <div id="lists"></div>
 <div class="row" style="margin-top:24px"><button id="copy">全部コピー</button><button id="clear">全部消す</button></div>
 <div class="row"><button id="png" class="main">画像(PNG)保存</button><button id="pdf" class="main">PDF保存</button><button id="save">JSON保存</button><button id="load">JSON読込</button><input id="file" type="file" accept=".json,application/json" hidden></div>
