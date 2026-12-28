@@ -42,6 +42,7 @@ li button{border-radius:999px;background:transparent;box-shadow:none;color:var(-
 li button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--on);border-color:transparent}
 li.drag{background:Canvas;background:var(--bg);box-shadow:0 24px 44px #1b1f4a66,0 6px 14px #6d5cf066;border:2px solid var(--acc)}
 .hint{margin:12px 0 0;font-size:13px;font-weight:600}
+li form.edit{flex-wrap:wrap;justify-content:flex-end}.edit input{flex:1 0 100%;min-width:0;font-size:18px;user-select:text;-webkit-user-select:text}
 </style></head><body><main>
 <h1>ブレインダンプ<small>BRAIN DUMP</small></h1><p>頭の中を全部出す。順番も字も気にしない。書いたら下で仕分け。</p>
 <div class="row timer"><div id="time">05:00</div>
@@ -60,6 +61,12 @@ const $=id=>document.getElementById(id);
 const CATS=[['','未仕分け'],['now','すぐやる'],['plan','予定に入れる'],['drop','捨てる']];
 let items=[],timer=null;
 try{localStorage.removeItem('braindump')}catch(e){}
+function edit(li,head,it){
+ const f=document.createElement('form'),i=document.createElement('input'),ok=document.createElement('button'),no=document.createElement('button');
+ f.className='edit';i.value=it.t;i.setAttribute('aria-label','内容を編集');ok.textContent='決定';no.textContent='やめる';no.type='button';
+ f.onsubmit=e=>{e.preventDefault();const t=i.value.trim();if(t)it.t=t;render()};no.onclick=render;
+ f.append(i,ok,no);head.replaceWith(f);i.focus();
+}
 function render(){
  $('lists').textContent='';
  for(const[c,name]of CATS){
@@ -69,7 +76,7 @@ function render(){
   for(const[n0,it]of group.entries()){
    const li=document.createElement('li'),s=document.createElement('span'),head=document.createElement('div'),grip=document.createElement('b');s.textContent=it.t;
    head.className='head';grip.className='grip';grip.textContent='・';grip.title='ドラッグで移動';head.append(grip,s);li.append(head);li.item=it;
-   li.onpointerdown=press;li.oncontextmenu=e=>e.preventDefault();
+   li.onpointerdown=press;li.oncontextmenu=e=>{if(e.target.tagName!=='INPUT')e.preventDefault()};
    for(const[k,n]of CATS.slice(1)){
     const b=document.createElement('button');b.textContent=n;if(it.c===k)b.className='on';
     b.onclick=()=>{it.c=it.c===k?'':k;render()};li.append(b);
@@ -78,7 +85,8 @@ function render(){
     const m=document.createElement('button'),other=group[n0+step];m.textContent=mark;m.setAttribute('aria-label',label);m.disabled=!other;
     m.onclick=()=>{const a=items.indexOf(it),b=items.indexOf(other);[items[a],items[b]]=[items[b],items[a]];render()};li.append(m);
    }
-   const d=document.createElement('button');d.textContent='×';d.setAttribute('aria-label','削除');
+   const ed=document.createElement('button');ed.textContent='編集';ed.onclick=()=>edit(li,head,it);li.append(ed);
+   const d=document.createElement('button');d.textContent='削除';d.setAttribute('aria-label','削除');
    d.onclick=()=>{items=items.filter(x=>x!==it);render()};li.append(d);ul.append(li);
   }
   $('lists').append(h,ul);
@@ -114,7 +122,7 @@ function float(){
 }
 function begin(li,y){py=y;grab=y-li.getBoundingClientRect().top;drag=li;li.classList.add('drag');document.body.classList.add('dragging');navigator.vibrate?.(20);float()}
 function press(e){
- if(drag||e.button>0||e.target.closest('button'))return;
+ if(drag||e.button>0||e.target.closest('button,input,form'))return;
  const li=e.currentTarget;
  if(e.pointerType!=='touch'){if(e.target.classList.contains('grip')){e.preventDefault();begin(li,e.clientY)}return}
  clearTimeout(wait?.t);wait={x:e.clientX,y:e.clientY,t:setTimeout(()=>{const y=wait.y;wait=null;begin(li,y)},400)};
